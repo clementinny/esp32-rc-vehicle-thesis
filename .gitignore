@@ -1,0 +1,6 @@
+build/
+test_core
+render_screen
+*.exe
+*.ppm
+__pycache__/

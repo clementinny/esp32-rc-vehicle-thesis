@@ -1,33 +1,79 @@
-# ESP32 RC Vehicle Thesis Project
+# ESP32 RC vehicle with live video and telemetry
 
-Acest repository conține codul sursă utilizat pentru lucrarea de diplomă „Proiectarea și implementarea unui vehicul RC inteligent bazat pe ESP32, cu telemetrie și transmisie video FPV”.
+A remote-controlled vehicle and its own handheld remote, built from two ESP32 boards. You drive it while watching its camera, and the remote shows what the sensors measure. My bachelor's thesis project: electronics, firmware and radio link.
 
-Proiectul este format din două subsisteme principale:
+[![CI](https://github.com/clementinny/esp32-rc-vehicle-thesis/actions/workflows/ci.yml/badge.svg)](https://github.com/clementinny/esp32-rc-vehicle-thesis/actions/workflows/ci.yml)
+**C++17 · FreeRTOS · ESP-NOW · Wi-Fi · I²C · SPI · I²S**
 
-* vehiculul RC, realizat cu modul ESP32-S3-CAM;
-* telecomanda dedicată, realizată cu modul ESP32-WROOM-32U.
+![The telemetry screen of the remote in three states: driving, stopped by an obstacle, and with the link lost](docs/images/remote-screens.png)
 
-Vehiculul utilizează comunicație ESP-NOW pentru primirea comenzilor și transmiterea datelor de telemetrie. Pentru transmisia video FPV, modulul ESP32-S3-CAM creează o rețea Wi-Fi locală și pune la dispoziție cadre JPEG printr-un server HTTP.
+*The remote's telemetry screen while driving, in front of an obstacle and without a link. Drawn on a PC by the firmware's own display code, with example values.*
 
-## Structura repository-ului
+## What it does
 
-* `vehicle_esp32_s3_cam/` — codul sursă pentru vehicul;
-* `remote_esp32_wroom/` — codul sursă pentru telecomandă;
-* `docs/` — documentație auxiliară privind conexiunile și bibliotecile utilizate.
+- **Drives** with two proportional sticks and differential steering, and spins on the spot at the press of a button
+- **Stops by itself** 500 ms after the last command, or when something is closer than 5 cm in front; reversing away still works
+- **Streams video** from an OV3660 camera, 320×240, to the remote's display
+- **Reports** distance, speed, acceleration, rotation, temperature, humidity and the quality of the radio link, five times per second
+- **Makes itself noticed** with engine, reverse, horn and warning sounds from an SD card, headlights, tail lights and an RGB LED
 
-## Funcții principale
+## How it works
 
-* control diferențial al motoarelor DC;
-* comunicație wireless prin ESP-NOW;
-* transmiterea datelor de telemetrie către telecomandă;
-* afișarea datelor pe display TFT;
-* transmisie video FPV prin Wi-Fi și HTTP;
-* control LED RGB;
-* funcție de rotație pe loc;
-* claxon și redare sunete prin amplificator I2S;
-* protecție la obstacole cu senzor VL53L0X;
-* monitorizare temperatură, umiditate, mișcare și viteză.
+```mermaid
+flowchart LR
+  subgraph R["Remote · ESP32-WROOM-32U"]
+    sticks["Sticks, buttons"] --> rc["control task<br/>20 Hz"]
+    ui["display loop"] --> tft["TFT 240×320"]
+  end
+  subgraph V["Vehicle · ESP32-S3-CAM"]
+    ctl["control task<br/>100 Hz"] --> sr["74HC595 + TB6612FNG"] --> mot["Motors, lights"]
+    sens["sensor task"] --- i2c["VL53L0X · MPU6500<br/>TH06 · Hall"]
+    http["video server"] --- cam["OV3660"]
+    aud["audio task"] --> amp["MAX98357A"]
+    sens -->|distance| ctl
+    ctl -->|sound| aud
+  end
+  rc ==>|"ESP-NOW: commands"| ctl
+  sens ==>|"ESP-NOW: telemetry"| ui
+  http -->|"Wi-Fi: JPEG over HTTP"| ui
+```
 
-## Observație
+## Worth a look
 
-Proiectul reprezintă un prototip experimental realizat pentru testarea funcțiilor hardware și software ale unui vehicul RC inteligent. Implementarea este realizată în scop educațional și de cercetare aplicată.
+- **A stop that does not wait for the video.** Moving the motors is the job of a single task. Video, sensors and sound run beside it, so a stalled video connection cannot keep the wheels turning. [`vehicle_esp32_s3_cam.ino`](vehicle_esp32_s3_cam/vehicle_esp32_s3_cam.ino)
+- **Rules that run on a PC.** Safety, mixing, packets, sensor units and WAV parsing do not depend on the hardware. 14 tests cover them, including clock overflow, damaged files and every stick position. [`rc_core`](libraries/rc_core/src) · [`tests`](tests/test_core.cpp)
+- **One definition of the radio protocol,** compiled by both boards. Packets are versioned, checked and counted. [`rc_protocol.h`](libraries/rc_core/src/rc_protocol.h)
+- **What the thesis version got wrong.** Its obstacle stop let go at the very moment of contact. How that happened, and seven other problems with their fixes: [design notes](docs/design.md#what-changed-since-the-thesis)
+
+## Hardware
+
+| | Vehicle | Remote |
+| --- | --- | --- |
+| **Controller** | ESP32-S3-CAM | ESP32-WROOM-32U |
+| **Input** | VL53L0X, MPU6500, TH06, Hall sensor, OV3660 | two analog sticks, four buttons |
+| **Output** | two DC motors through a TB6612FNG, 74HC595, MAX98357A | 240×320 SPI display |
+| **Wiring** | [pinout](docs/pinout_vehicle.md) | [pinout](docs/pinout_remote.md) |
+
+## Status
+
+| Version | State |
+| --- | --- |
+| [`thesis-v1.0`](https://github.com/clementinny/esp32-rc-vehicle-thesis/tree/thesis-v1.0) | Submitted with the thesis, ran on the vehicle |
+| Current | Restructured and corrected. Tested on a PC and compiled for both boards; **not yet driven on the vehicle** |
+
+[Build and flash it](docs/building.md)
+
+## Repository
+
+```text
+vehicle_esp32_s3_cam/   firmware of the vehicle
+remote_esp32_wroom/     firmware of the remote
+libraries/rc_core/      logic shared by both, without hardware
+tests/                  tests of the shared logic
+tools/                  draws the remote's screen on a PC
+docs/                   design notes, wiring, building
+```
+
+---
+
+*Rezumat: lucrare de diplomă, „Proiectarea și implementarea unui vehicul RC inteligent bazat pe ESP32, cu telemetrie și transmisie video FPV”. Codul predat odată cu lucrarea este la eticheta [`thesis-v1.0`](https://github.com/clementinny/esp32-rc-vehicle-thesis/tree/thesis-v1.0).*

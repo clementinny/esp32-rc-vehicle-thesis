@@ -1,67 +1,41 @@
-# Pinout vehicul ESP32-S3-CAM
+# Vehicle wiring: ESP32-S3-CAM
 
-## Cameră OV3660
+The pins are set in [`config.h`](../vehicle_esp32_s3_cam/config.h), those of the camera in [`camera.cpp`](../vehicle_esp32_s3_cam/camera.cpp).
 
-- XCLK: GPIO15
-- SIOD: GPIO4
-- SIOC: GPIO5
-- Y2: GPIO11
-- Y3: GPIO9
-- Y4: GPIO8
-- Y5: GPIO10
-- Y6: GPIO12
-- Y7: GPIO18
-- Y8: GPIO17
-- Y9: GPIO16
-- VSYNC: GPIO6
-- HREF: GPIO7
-- PCLK: GPIO13
+The camera and the SD card take 17 pins, so the slow outputs are behind a shift register.
 
-## Driver motoare TB6612FNG
+| Part | Signal | GPIO |
+| --- | --- | --- |
+| TB6612FNG motor driver | PWMA (left) | 1 |
+| | PWMB (right) | 2 |
+| 74HC595 shift register | DATA | 42 |
+| | CLOCK | 45 |
+| | LATCH | 48 |
+| RGB LED | blue | 41 |
+| MAX98357A amplifier | BCLK | 14 |
+| | LRC | 21 |
+| | DIN | 47 |
+| I²C bus | SDA | 3 |
+| | SCL | 43 |
+| Hall sensor on the wheel | output, internal pull-up | 44 |
+| SD card, on the board | CLK, CMD, D0 | 39, 38, 40 |
 
-- PWMA: GPIO1
-- PWMB: GPIO2
+| 74HC595 output | Drives |
+| --- | --- |
+| Q0, Q1 | left motor direction (AIN1, AIN2) |
+| Q2, Q3 | right motor direction (BIN1, BIN2) |
+| Q4 | headlights |
+| Q5 | tail lights |
+| Q6, Q7 | RGB LED, red and green |
 
-## Registru 74HC595
+| I²C device | Address |
+| --- | --- |
+| VL53L0X distance sensor | 0x29 |
+| TH06 temperature and humidity | 0x40 |
+| MPU6500 accelerometer and gyroscope | 0x68 or 0x69 |
 
-- DATA: GPIO42
-- CLOCK: GPIO45
-- LATCH: GPIO48
-
-Ieșiri 74HC595:
-
-- Q0: AIN1
-- Q1: AIN2
-- Q2: BIN1
-- Q3: BIN2
-- Q4: faruri
-- Q5: stopuri
-- Q6: RGB roșu
-- Q7: RGB verde
-
-## LED RGB
-
-- Roșu: 74HC595 Q6
-- Verde: 74HC595 Q7
-- Albastru: GPIO41
-
-## Audio MAX98357A
-
-- BCLK: GPIO14
-- LRC: GPIO21
-- DOUT: GPIO47
-
-## I2C senzori
-
-- SDA: GPIO3
-- SCL: GPIO43
-
-Dispozitive I2C:
-
-- VL53L0X: 0x29
-- TH06: 0x40
-- MPU6500: 0x68 / 0x69
-
-## Senzor Hall
-
-- GPIO44
+| Camera OV3660 | GPIO |
+| --- | --- |
+| XCLK, PCLK, VSYNC, HREF | 15, 13, 6, 7 |
+| SIOD, SIOC | 4, 5 |
+| Y2 to Y9 | 11, 9, 8, 10, 12, 18, 17, 16 |

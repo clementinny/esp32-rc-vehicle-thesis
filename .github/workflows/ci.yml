@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Logic tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run, with address and undefined-behaviour checks
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined \
+            -I libraries/rc_core/src tests/test_core.cpp -o test_core
+          ./test_core
+
+  firmware:
+    name: Firmware (${{ matrix.sketch }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - sketch: vehicle_esp32_s3_cam
+            board: esp32:esp32:esp32s3:PSRAM=opi,PartitionScheme=huge_app,FlashSize=16M
+          - sketch: remote_esp32_wroom
+            board: esp32:esp32:esp32
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install the ESP32 core and the libraries
+        run: |
+          arduino-cli config init
+          arduino-cli config set network.connection_timeout 600s
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.3.11
+          arduino-cli lib install "Adafruit_VL53L0X@1.2.5" "TFT_eSPI@2.5.43" "TJpg_Decoder@1.1.0"
+      - name: Compile
+        run: arduino-cli compile --library libraries/rc_core -b "${{ matrix.board }}" ${{ matrix.sketch }}

@@ -1,30 +1,22 @@
-# Pinout telecomandă ESP32-WROOM-32U
+# Remote wiring: ESP32-WROOM-32U
 
-## Joystick-uri
+The pins are set in [`config.h`](../remote_esp32_wroom/config.h), those of the display in [`build_opt.h`](../remote_esp32_wroom/build_opt.h).
 
-- Joystick throttle VRy: GPIO35
-- Joystick steering VRx: GPIO34
+| Part | Signal | GPIO |
+| --- | --- | --- |
+| Throttle stick | VRy | 35 |
+| Steering stick | VRx | 34 |
+| Button: spin on the spot | to ground, internal pull-up | 32 |
+| Button: horn | to ground, internal pull-up | 33 |
+| Button: RGB colour | to ground, internal pull-up | 13 |
+| Button: telemetry / video | to ground, internal pull-up | 14 |
+| Display, 240×320 SPI | SCLK | 18 |
+| | MOSI | 23 |
+| | CS | 27 |
+| | DC | 26 |
+| | RST | 25 |
+| | VCC, backlight | 3V3 |
 
-## Butoane
+Both sticks are on ADC1. ADC2 cannot be used while the radio is on.
 
-- Buton rotație 360°: GPIO32
-- Buton claxon: GPIO33
-- Buton schimbare RGB: GPIO13
-- Buton schimbare tab telemetrie/cameră: GPIO14
-
-## Display TFT ILI9341
-
-- SCLK: GPIO18
-- MOSI: GPIO23
-- CS: GPIO27
-- DC: GPIO26
-- RST: GPIO25
-- VCC: 3V3
-- BL: 3V3
-- GND: GND
-
-## Comunicație
-
-- ESP-NOW: canal 1
-- Wi-Fi FPV: rețea `RC_CAR_CAM`
-- Endpoint cameră: `http://192.168.4.1/jpg`
+**Display driver.** The build selects `ST7789_2_DRIVER`. For a panel with the ILI9341 controller, replace that line in `build_opt.h` with `-DILI9341_DRIVER=1`.
